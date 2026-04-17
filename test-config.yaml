@@ -29,3 +29,4 @@ cover:
     name: "Smart Film Dimmer"
     uart_id: rs485_bus
     tx_enable_pin: GPIO23 # <-- Change this according to your pin layout
+    debug: true  # Enable to log TX/RX telegrams
