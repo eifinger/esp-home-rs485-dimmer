@@ -12,12 +12,14 @@ RS485Dimmer = rs485_dimmer_ns.class_(
 )
 
 CONF_TX_ENABLE_PIN = "tx_enable_pin"
+CONF_DEBUG = "debug"
 
 CONFIG_SCHEMA = (
     cover.cover_schema(RS485Dimmer)
     .extend(
         {
             cv.Required(CONF_TX_ENABLE_PIN): pins.gpio_output_pin_schema,
+            cv.Optional(CONF_DEBUG, default=False): cv.boolean,
         }
     )
     .extend(uart.UART_DEVICE_SCHEMA)
@@ -31,3 +33,4 @@ async def to_code(config):
 
     tx_enable_pin = await cg.gpio_pin_expression(config[CONF_TX_ENABLE_PIN])
     cg.add(var.set_tx_enable_pin(tx_enable_pin))
+    cg.add(var.set_debug(config[CONF_DEBUG]))

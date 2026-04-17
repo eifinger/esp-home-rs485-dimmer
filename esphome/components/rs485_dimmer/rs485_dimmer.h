@@ -24,6 +24,7 @@ static const char *const TAG = "rs485_dimmer";
 class RS485Dimmer : public cover::Cover, public Component, public uart::UARTDevice {
  public:
   void set_tx_enable_pin(GPIOPin *tx_enable_pin) { this->tx_enable_pin_ = tx_enable_pin; }
+  void set_debug(bool debug) { this->debug_ = debug; }
 
   void setup() {
     this->tx_enable_pin_->setup();
@@ -48,6 +49,7 @@ class RS485Dimmer : public cover::Cover, public Component, public uart::UARTDevi
     } else {
       ESP_LOGCONFIG(TAG, "  Address: Not discovered yet");
     }
+    ESP_LOGCONFIG(TAG, "  Debug: %s", this->debug_ ? "true" : "false");
   }
 
   cover::CoverTraits get_traits() override {
@@ -112,6 +114,12 @@ class RS485Dimmer : public cover::Cover, public Component, public uart::UARTDevi
       if (buffer[9] != END_BYTE)
         continue;
 
+      // Debug: log the full received telegram
+      if (this->debug_) {
+        ESP_LOGD(TAG, "RX: %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X", START_BYTE, buffer[0], buffer[1],
+                 buffer[2], buffer[3], buffer[4], buffer[5], buffer[6], buffer[7], buffer[8], buffer[9]);
+      }
+
       // Check if this is the discovery reply (host sent 09, device replies 0A or 09)
       if (!this->address_discovered_ && (buffer[4] == CMD_REPLY || buffer[4] == CMD_WRITE)) {
         // Store the discovered address ---
@@ -171,6 +179,10 @@ class RS485Dimmer : public cover::Cover, public Component, public uart::UARTDevi
   }
 
   void send_packet(const uint8_t *packet) {
+    if (this->debug_) {
+      ESP_LOGD(TAG, "TX: %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X", packet[0], packet[1], packet[2],
+               packet[3], packet[4], packet[5], packet[6], packet[7], packet[8], packet[9], packet[10]);
+    }
     this->tx_enable_pin_->digital_write(true);
     this->write_array(packet, PACKET_LENGTH);
     this->flush();
@@ -182,6 +194,7 @@ class RS485Dimmer : public cover::Cover, public Component, public uart::UARTDevi
   uint32_t last_update_{0};
   bool address_discovered_{false};
   uint32_t discovery_start_time_{0};
+  bool debug_{false};
 };
 
 }  // namespace rs485_dimmer
